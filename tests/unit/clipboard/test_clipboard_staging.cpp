@@ -227,7 +227,8 @@ TEST_F(ClipboardStagingTest, PrepareCreatesDirectoriesAndRenamesCollisions) {
   EXPECT_EQ(root->create_file(99), -1);
   EXPECT_EQ(read_file(root->path() / "Folder" / "a.txt"), "one");
   EXPECT_EQ(read_file(root->path() / "folder (1)" / "A.TXT"), "two");
-  EXPECT_EQ(read_file(root->path() / ("x y#%\xC3\xA9.txt")), "3");
+  // Paths made from char text use the system code page with some Windows standard libraries, and UTF-8 with others.
+  EXPECT_EQ(read_file(root->path() / u8"x y#%\u00E9.txt"), "3");
 
   const auto paths = root->top_level_paths();
   ASSERT_EQ(paths.size(), 5);
