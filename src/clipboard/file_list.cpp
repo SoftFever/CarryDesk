@@ -17,7 +17,11 @@
   #include <unistd.h>
 
   // lib includes
-  #include <boost/locale.hpp>
+  #ifdef __APPLE__
+    #include <boost/locale.hpp>
+  #else
+    #include <glib.h>
+  #endif
 #endif
 
 // local includes
@@ -529,7 +533,7 @@ namespace clipboard::files {
         }
       }
     }
-#else
+#elif defined(__APPLE__)
     static const auto locale = []() -> std::optional<std::locale> {
       try {
         return boost::locale::generator {}("en_US.UTF-8");
@@ -543,6 +547,14 @@ namespace clipboard::files {
       } catch (const std::exception &) {
         // Fall back to ASCII folding below.
       }
+    }
+#else
+    // GLib has Unicode tables of its own, while Boost.Locale needs a Boost built with ICU, which distributions differ
+    // on and the Boost built along with the host lacks.
+    g_autofree gchar *normalized = g_utf8_normalize(name.data(), static_cast<gssize>(name.size()), G_NORMALIZE_NFC);
+    if (normalized) {
+      g_autofree gchar *folded = g_utf8_casefold(normalized, -1);
+      return folded;
     }
 #endif
     std::string key {name};
