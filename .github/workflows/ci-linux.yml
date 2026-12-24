@@ -120,6 +120,9 @@ jobs:
           export EXTRA_QT_MODULES="svg;"
           "$QMAKE" -query QT_INSTALL_PLUGINS
 
+          # The file is named after the desktop entry's display name otherwise.
+          export LDAI_OUTPUT="Sunshine.AppImage"
+
           "./linuxdeploy-${M_ARCH}.AppImage" \
             --appdir ./AppDir \
             --plugin qt \
@@ -135,11 +138,8 @@ jobs:
           readelf -d ./sunshine | grep -F 'Shared library: [libva-drm.so.2]'
           test -z "$(find ./AppDir \( -name 'libva.so*' -o -name 'libva-*.so*' \) -print -quit)"
 
-          # print original name of AppImage file
-          echo "AppImage file: $(ls Sunshine*.AppImage)"
-
           # move
-          mv Sunshine*.AppImage "../artifacts/Sunshine_${VERSION}_${M_ARCH}.AppImage"
+          mv "${LDAI_OUTPUT}" "../artifacts/Sunshine_${VERSION}_${M_ARCH}.AppImage"
 
           # permissions
           chmod +x "../artifacts/Sunshine_${VERSION}_${M_ARCH}.AppImage"
