@@ -124,9 +124,9 @@ build() {
 		-DSUNSHINE_ENABLE_CUDA=OFF \
 		-DCUDA_FAIL_ON_MISSING=OFF \
 		-DSUNSHINE_EXECUTABLE_PATH=/usr/bin/sunshine \
-		-DSUNSHINE_PUBLISHER_NAME=LizardByte \
-		-DSUNSHINE_PUBLISHER_WEBSITE=https://app.lizardbyte.dev \
-		-DSUNSHINE_PUBLISHER_ISSUE_URL=https://app.lizardbyte.dev/support
+		-DSUNSHINE_PUBLISHER_NAME=CarryDesk \
+		-DSUNSHINE_PUBLISHER_WEBSITE=https://github.com/SoftFever/CarryDesk \
+		-DSUNSHINE_PUBLISHER_ISSUE_URL=https://github.com/SoftFever/CarryDesk
 
 	appstreamcli validate --no-net "$_build_dir/dev.lizardbyte.app.Sunshine.metainfo.xml"
 	appstream-util validate "$_build_dir/dev.lizardbyte.app.Sunshine.metainfo.xml"

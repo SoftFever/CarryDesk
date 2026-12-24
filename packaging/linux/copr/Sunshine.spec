@@ -220,9 +220,9 @@ cmake_args=(
   "-DSUNSHINE_ENABLE_PORTAL=ON"
   "-DSUNSHINE_ENABLE_WAYLAND=ON"
   "-DSUNSHINE_ENABLE_X11=ON"
-  "-DSUNSHINE_PUBLISHER_NAME=LizardByte"
-  "-DSUNSHINE_PUBLISHER_WEBSITE=https://app.lizardbyte.dev"
-  "-DSUNSHINE_PUBLISHER_ISSUE_URL=https://app.lizardbyte.dev/support"
+  "-DSUNSHINE_PUBLISHER_NAME=CarryDesk"
+  "-DSUNSHINE_PUBLISHER_WEBSITE=https://github.com/SoftFever/CarryDesk"
+  "-DSUNSHINE_PUBLISHER_ISSUE_URL=https://github.com/SoftFever/CarryDesk"
 )
 
 %if 0%{?fedora}

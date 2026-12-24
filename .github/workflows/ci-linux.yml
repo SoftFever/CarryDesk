@@ -77,9 +77,9 @@ jobs:
           chmod +x ./scripts/linux_build.sh
           echo "::add-matcher::.github/matchers/gcc.json"
           ./scripts/linux_build.sh \
-            --publisher-name="LizardByte" \
-            --publisher-website="https://app.lizardbyte.dev" \
-            --publisher-issue-url="https://app.lizardbyte.dev/support" \
+            --publisher-name="CarryDesk" \
+            --publisher-website="https://github.com/SoftFever/CarryDesk" \
+            --publisher-issue-url="https://github.com/SoftFever/CarryDesk" \
             --skip-cleanup \
             --skip-package \
             --ubuntu-test-repo ${{ matrix.EXTRA_ARGS }}

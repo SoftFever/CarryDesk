@@ -5,9 +5,9 @@ set -euo pipefail
 
 # Default value for arguments
 num_processors=$(sysctl -n hw.ncpu)
-publisher_name="LizardByte"
-publisher_website="https://app.lizardbyte.dev"
-publisher_issue_url="https://app.lizardbyte.dev/support"
+publisher_name="CarryDesk"
+publisher_website="https://github.com/SoftFever/CarryDesk"
+publisher_issue_url="https://github.com/SoftFever/CarryDesk"
 step="all"
 build_docs="OFF"
 build_tests="ON"

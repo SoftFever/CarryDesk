@@ -10,7 +10,15 @@ vi.mock('../../src_assets/common/assets/web/ResourceCard.vue', () => ({
 
 import Home from '../../src_assets/common/assets/web/Home.vue'
 
-async function mountHome(platform, { developmentVersion = true, licensed = true, serviceAvailable = true, gamepadDriver = 'virtualhid', permissions = [] } = {}) {
+async function mountHome(platform, { developmentVersion = true, licensed = true, serviceAvailable = true, gamepadDriver = 'virtualhid', permissions = [], publishedVersion = '2026.927.1200' } = {}) {
+  const dailyBuild = {
+    body: 'Release notes',
+    html_url: 'https://github.com/SoftFever/CarryDesk/releases/tag/daily-build',
+    name: `Daily Build ${publishedVersion}`,
+    prerelease: true,
+    tag_name: 'daily-build',
+  }
+
   vi.stubGlobal('fetch', vi.fn(async url => {
     if (url === './api/config') {
       return { json: async () => ({ platform, controller: 'enabled', gamepad_driver: gamepadDriver, version: '2026.927.1200' }) }
@@ -32,11 +40,11 @@ async function mountHome(platform, { developmentVersion = true, licensed = true,
     if (url === './api/logs') {
       return { text: async () => '' }
     }
-    if (url === 'https://api.github.com/repos/SunshineStream/Sunshine/releases/latest') {
-      return { json: async () => ({ tag_name: 'v2026.927.1200' }) }
+    if (url === 'https://api.github.com/repos/SoftFever/CarryDesk/releases/tags/daily-build') {
+      return { json: async () => dailyBuild }
     }
-    if (url === 'https://api.github.com/repos/SunshineStream/Sunshine/releases') {
-      return { json: async () => [{ tag_name: 'v2026.927.1200', prerelease: true }] }
+    if (url === 'https://api.github.com/repos/SoftFever/CarryDesk/releases') {
+      return { json: async () => [dailyBuild] }
     }
     throw new Error(`Unexpected fetch: ${url}`)
   }))
@@ -53,6 +61,25 @@ async function mountHome(platform, { developmentVersion = true, licensed = true,
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('update notice', () => {
+  it('offers a newer Daily Build of CarryDesk', async () => {
+    const wrapper = await mountHome('linux', { publishedVersion: '2026.928.1' })
+
+    expect(wrapper.text()).toContain('index.new_stable')
+    expect(wrapper.text()).toContain('Daily Build 2026.928.1')
+    expect(wrapper.get('a.btn-success').attributes('href')).toBe('https://github.com/SoftFever/CarryDesk/releases/tag/daily-build')
+    wrapper.unmount()
+  })
+
+  it('reports the latest version when the Daily Build is installed', async () => {
+    const wrapper = await mountHome('linux')
+
+    expect(wrapper.text()).toContain('index.version_latest')
+    expect(wrapper.text()).not.toContain('index.new_stable')
+    wrapper.unmount()
+  })
 })
 
 describe('development broker home notice', () => {

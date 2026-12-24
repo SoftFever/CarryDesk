@@ -150,13 +150,14 @@ jobs:
           git push -f origin "refs/tags/${RELEASE_TAG}"
 
           # A release keeps its first publishing date when it is edited, so the page is created anew for each build.
+          # The web UI reads the version in the title to tell users about a newer build.
           if gh release view "${RELEASE_TAG}" > /dev/null 2>&1; then
             gh release delete "${RELEASE_TAG}" --yes
           fi
           gh release create "${RELEASE_TAG}" packages/* \
             --verify-tag \
             --prerelease \
-            --title "Daily Build" \
+            --title "Daily Build ${VERSION}" \
             --notes-file notes.md
 
   publish-linux:

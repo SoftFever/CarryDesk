@@ -383,9 +383,9 @@ class Sunshine < Formula
       -DOPENSSL_ROOT_DIR=#{formula_opt_prefix("openssl@4")}
       -DSUNSHINE_ASSETS_DIR=sunshine/assets
       -DSUNSHINE_BUILD_HOMEBREW=ON
-      -DSUNSHINE_PUBLISHER_NAME='LizardByte'
-      -DSUNSHINE_PUBLISHER_WEBSITE='https://app.lizardbyte.dev'
-      -DSUNSHINE_PUBLISHER_ISSUE_URL='https://app.lizardbyte.dev/support'
+      -DSUNSHINE_PUBLISHER_NAME='CarryDesk'
+      -DSUNSHINE_PUBLISHER_WEBSITE='https://github.com/SoftFever/CarryDesk'
+      -DSUNSHINE_PUBLISHER_ISSUE_URL='https://github.com/SoftFever/CarryDesk'
     ]
     if OS.linux?
       # GCC treats Homebrew's lib directory as implicit, so CMake omits its automatic rpath.

@@ -5,13 +5,18 @@ class SunshineVersion {
   /**
    * @brief Construct a version from GitHub release data or a version string.
    *
+   * The version of a release is its tag, or the version in its name when the tag is not one, as with the Daily Build
+   * release, whose tag stays the same from build to build.
+   *
    * @param {?object} release GitHub release data.
    * @param {?string} version Version string when release data is unavailable.
    */
   constructor(release = null, version = null) {
     if (release) {
       this.release = release;
-      this.version = release.tag_name;
+      this.version = /^v?\d+\.\d+/.test(release.tag_name)
+        ? release.tag_name
+        : release.name?.match(/\d+\.\d+\.\d+/)?.[0];
       this.versionName = release.name;
       this.versionTag = release.tag_tag;
     } else if (version) {

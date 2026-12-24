@@ -20,6 +20,24 @@ describe('SunshineVersion', () => {
     expect(version.versionPatch).toBe(16)
   })
 
+  it('reads the version from the name of a release whose tag is not a version', () => {
+    const version = new SunshineVersion({ name: 'Daily Build 2026.1224.174613', tag_name: 'daily-build' })
+
+    expect(version.version).toBe('2026.1224.174613')
+    expect(version.versionParts).toEqual([2026, 1224, 174613])
+  })
+
+  it.each([
+    { name: 'Daily Build', tag_name: 'daily-build' },
+    { message: 'Not Found' },
+  ])('has no version when the release does not give one: %j', release => {
+    const version = new SunshineVersion(release)
+
+    expect(version.versionParts).toBeNull()
+    expect(version.isGreater('1.0.0')).toBe(false)
+    expect(new SunshineVersion(null, '1.0.0').isGreater(version)).toBe(false)
+  })
+
   it('parses a version string without release metadata', () => {
     const version = new SunshineVersion(null, '1.2.3')
 

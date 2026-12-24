@@ -62,9 +62,9 @@ RUN <<_BUILD
 set -e
 ./scripts/linux_build.sh \
   --step=cmake \
-  --publisher-name='LizardByte' \
-  --publisher-website='https://app.lizardbyte.dev' \
-  --publisher-issue-url='https://app.lizardbyte.dev/support' \
+  --publisher-name='CarryDesk' \
+  --publisher-website='https://github.com/SoftFever/CarryDesk' \
+  --publisher-issue-url='https://github.com/SoftFever/CarryDesk' \
   --sudo-off
 
 ./scripts/linux_build.sh \

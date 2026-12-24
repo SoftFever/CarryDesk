@@ -510,7 +510,7 @@
     "installed_version_not_stable": "You are running a pre-release version of Sunshine. You may experience bugs or other issues. Please report any issues you encounter. Thank you for helping to make Sunshine a better software!",
     "loading_latest": "Loading latest release...",
     "new_pre_release": "A new Pre-Release Version is Available!",
-    "new_stable": "A new Stable Version is Available!",
+    "new_stable": "A new version is available!",
     "startup_errors": "<b>Attention!</b> Sunshine detected these errors during startup. We <b>STRONGLY RECOMMEND</b> fixing them before streaming.",
     "review_virtual_input": "Review Virtual Input",
     "version_dirty": "Thank you for helping to make Sunshine a better software!",
@@ -608,11 +608,9 @@
   },
   "resource_card": {
     "documentation": "Documentation",
-    "github_discussions": "GitHub Discussions",
     "legal": "Legal",
     "legal_desc": "By continuing to use this software you agree to the terms and conditions in the following documents.",
     "license": "License",
-    "lizardbyte_website": "LizardByte Website",
     "resources": "Resources",
     "third_party_notice": "Third Party Notice"
   },
