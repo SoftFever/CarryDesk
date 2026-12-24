@@ -1,0 +1,230 @@
+---
+# Builds the Windows, Linux and macOS packages and publishes them to one rolling "Daily Build" release page.
+#
+# Despite the name there is no schedule: a build runs for each release, that is for each version tag pushed, such as
+# v2026.1225.93000. "Run workflow" on the Actions tab publishes a build of any branch without a tag.
+#
+# Package names carry no version, so the download links of the page stay the same from one build to the next.
+
+name: Daily Build
+permissions: {}
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+# Every run replaces the same page, so runs wait for each other instead of being cancelled halfway through publishing.
+concurrency:
+  group: "${{ github.workflow }}"
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: daily-build
+
+jobs:
+  setup:
+    name: Setup
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Get version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF_NAME}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+          else
+            # Without a version tag, use the commit time in UTC, as build_win.sh, build_lnx.sh and build_mac.sh do.
+            IFS=. read -r year month_day time < <(
+              TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y.%m%d.%H%M%S
+            )
+            version="${year}.$((10#${month_day})).$((10#${time}))"
+          fi
+          echo "version=${version}" | tee -a "${GITHUB_OUTPUT}"
+
+  # The packages are not signed with a developer certificate. publish_release 'true' would sign them, but it needs
+  # the Apple and Azure signing secrets, and the macOS build fails without them. The input is a string, and the
+  # expression keeps actionlint from reading it as a boolean.
+  build-linux:
+    name: Linux
+    needs: setup
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-linux.yml
+    with:
+      release_commit: ${{ github.sha }}
+      release_version: ${{ needs.setup.outputs.version }}
+
+  build-macos:
+    name: macOS
+    needs: setup
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-macos.yml
+    with:
+      publish_release: ${{ 'false' }}
+      release_commit: ${{ github.sha }}
+      release_version: ${{ needs.setup.outputs.version }}
+
+  build-windows:
+    name: Windows
+    needs: setup
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-windows.yml
+    with:
+      publish_release: ${{ 'false' }}
+      release_commit: ${{ github.sha }}
+      release_version: ${{ needs.setup.outputs.version }}
+
+  # The page goes up as soon as the Windows packages are built. Linux and macOS add theirs to it when they finish, so a
+  # failure there does not hold back Windows, and a failed Windows build leaves the previous page in place.
+  publish-windows:
+    name: Publish Windows
+    needs:
+      - setup
+      - build-windows
+    permissions:
+      contents: write  # needed to move the tag and replace the release
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.setup.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: artifacts
+          pattern: build-Windows-*
+          merge-multiple: true
+
+      - name: Name packages
+        # Each package is named explicitly, so a missing one stops the job while the previous build is still published.
+        run: |
+          mkdir packages
+          for arch in AMD64 ARM64; do
+            for package in installer.msi lite.zip debuginfo.7z; do
+              mv "artifacts/Sunshine-Windows-${arch}-${package}" "packages/CarryDesk-Host-Windows-${arch}-${package}"
+            done
+          done
+
+      - name: Write release notes
+        run: |
+          commit="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          cat > notes.md << EOF
+          The latest CarryDesk Host build. This page is updated with each release, and its download links stay the same.
+
+          **Version:** ${VERSION}
+          **Commit:** [${GITHUB_SHA::8}](${commit})
+
+          | System | File |
+          | --- | --- |
+          | Windows, x64 | CarryDesk-Host-Windows-AMD64-installer.msi, or -lite.zip for the portable version |
+          | Windows, ARM64 | CarryDesk-Host-Windows-ARM64-installer.msi, or -lite.zip for the portable version |
+          | Linux, x64 | CarryDesk-Host-Linux-x86_64.AppImage |
+          | Linux, ARM64 | CarryDesk-Host-Linux-aarch64.AppImage |
+          | macOS 15 or later, Apple Silicon | CarryDesk-Host-macOS-arm64.dmg |
+
+          The Linux and macOS files are added when their builds finish, usually some time after the Windows ones.
+
+          The packages are not signed with a developer certificate, so Windows SmartScreen may warn about them.
+          On macOS, put Sunshine.app in Applications and run \`xattr -cr /Applications/Sunshine.app\` before opening it.
+          EOF
+          cat notes.md >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Publish release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f "${RELEASE_TAG}" "${GITHUB_SHA}"
+          git push -f origin "refs/tags/${RELEASE_TAG}"
+
+          # A release keeps its first publishing date when it is edited, so the page is created anew for each build.
+          if gh release view "${RELEASE_TAG}" > /dev/null 2>&1; then
+            gh release delete "${RELEASE_TAG}" --yes
+          fi
+          gh release create "${RELEASE_TAG}" packages/* \
+            --verify-tag \
+            --prerelease \
+            --title "Daily Build" \
+            --notes-file notes.md
+
+  publish-linux:
+    name: Publish Linux
+    needs:
+      - setup
+      - build-linux
+      - publish-windows
+    permissions:
+      contents: write  # needed to add files to the release
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.setup.outputs.version }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: artifacts
+          pattern: build-Linux-*
+          merge-multiple: true
+
+      - name: Name packages
+        run: |
+          mkdir packages
+          for arch in x86_64 aarch64; do
+            mv "artifacts/Sunshine_${VERSION}_${arch}.AppImage" "packages/CarryDesk-Host-Linux-${arch}.AppImage"
+          done
+
+      - name: Check page
+        run: &check-page |
+          # Re-running this job after a newer build was published must not mix the two builds on one page.
+          published="$(gh api "repos/${GH_REPO}/git/ref/tags/${RELEASE_TAG}" --jq .object.sha)"
+          if [[ "${published}" != "${GITHUB_SHA}" ]]; then
+            echo "::error::The page holds a build of ${published}, not of ${GITHUB_SHA}"
+            exit 1
+          fi
+
+      - name: Add to release
+        run: gh release upload "${RELEASE_TAG}" packages/* --clobber
+
+  publish-macos:
+    name: Publish macOS
+    needs:
+      - build-macos
+      - publish-windows
+    permissions:
+      contents: write  # needed to add files to the release
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: artifacts
+          pattern: build-macOS-*
+          merge-multiple: true
+
+      - name: Name packages
+        run: |
+          mkdir packages
+          mv artifacts/Sunshine-macOS-arm64.dmg packages/CarryDesk-Host-macOS-arm64.dmg
+
+      - name: Check page
+        run: *check-page
+
+      - name: Add to release
+        run: gh release upload "${RELEASE_TAG}" packages/* --clobber
