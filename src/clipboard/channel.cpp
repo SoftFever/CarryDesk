@@ -16,16 +16,6 @@ namespace clipboard {
     constexpr std::uint64_t credit_batch = 256 * 1024;  ///< Consumed bytes collected before sending CREDIT.
 
     /**
-     * @brief Check whether a type is a request that opens a stream.
-     *
-     * @param type Message type.
-     * @return `true` for GET, LOCK, GET_FILE_LIST and GET_FILE.
-     */
-    bool is_request(const msg_e type) {
-      return type == msg_e::get || type == msg_e::lock || type == msg_e::get_file_list || type == msg_e::get_file;
-    }
-
-    /**
      * @brief Check whether a type travels only on stream 0.
      *
      * @param type Message type.
